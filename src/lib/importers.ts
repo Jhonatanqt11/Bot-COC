@@ -9,6 +9,7 @@ export interface ApiPlayer {
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 const UNIT = ['tropas', 'asedio', 'mascotas', 'heroes', 'hechizos', 'equipamiento', 'guardianes']
 const byEn = new Map(items.filter((i) => UNIT.includes(i.cat)).map((i) => [key(i.en), i]))
+const int = (n: unknown, max: number) => Math.max(0, Math.min(max, Math.trunc(Number(n)) || 0))
 const clampTh = (n: number) => Math.max(1, Math.min(game.meta.maxTh, n))
 const pruneActive = (v: Village) => v.active.filter((a) => (v.levels[a.item]?.[a.idx] ?? 0) < a.to)
 
@@ -56,19 +57,19 @@ export function applyExport(v: Village, text: string, now: number): { v: Village
     if (!Array.isArray(list) || SKIP.test(k)) continue
     for (const e of list as Entry[]) {
       if (!e || typeof e.data !== 'number') continue
-      const lvl = Number(e.lvl ?? 0), cnt = Math.max(1, Math.min(500, Number(e.cnt ?? 1)))
+      const lvl = int(e.lvl, 200), cnt = Math.max(1, int(e.cnt ?? 1, 500))
       if (k === 'helpers') {
         if (e.data === 93000000) out.settings.apprentice = Math.min(8, lvl)
         else if (e.data === byHelper.assistant) out.settings.assistant = Math.min(12, lvl)
         continue
       }
-      if (e.data === 1000001) { th = clampTh(lvl); weapon = Number(e.weapon ?? 0); continue }
+      if (e.data === 1000001) { th = clampTh(lvl); weapon = int(e.weapon, 10); continue }
       const it = byDataId.get(e.data)
       if (!it) { unknown++; continue }
       count += cnt
       if (it.cat === 'muros') { walls[lvl] = (walls[lvl] ?? 0) + cnt; continue }
       if (!got.has(it)) got.set(it, [])
-      for (let i = 0; i < cnt; i++) got.get(it)!.push({ lvl, timer: Number(e.timer ?? 0), sc: Number(e.supercharge ?? 0) })
+      for (let i = 0; i < cnt; i++) got.get(it)!.push({ lvl, timer: int(e.timer, 60 * 86400), sc: int(e.supercharge, 10) })
     }
   }
   if (!count) throw new Error('El JSON no contiene ningún edificio ni unidad reconocible.')
