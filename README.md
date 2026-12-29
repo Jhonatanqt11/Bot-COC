@@ -9,7 +9,7 @@ Web para Clash of Clans: cuánto te falta para maxear, calculadora de zapquakes 
 
 ## Ponerla en marcha
 
-Necesita Node 22 o superior.
+Necesita Node 22.12 o superior (`node -v` para verlo).
 
 ```bash
 npm install
