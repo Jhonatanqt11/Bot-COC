@@ -21,6 +21,19 @@ npm run build && npm start
 
 Queda en http://localhost:8787. Para desarrollar: `npm run dev`. Pruebas: `npm test`.
 
+## Publicarla en Render
+
+`render.yaml` lo deja configurado con contraseña de acceso.
+
+1. En https://developer.clashofclans.com crea un token para la IP del proxy de RoyaleAPI, `45.79.218.79` (confírmala en https://docs.royaleapi.com). Hace falta porque Render no da IP fija y el token va ligado a una.
+2. En https://dashboard.render.com: **New → Blueprint**, conecta GitHub y elige este repositorio.
+3. Cuando pida `COC_API_TOKEN`, pega el token. Se puede dejar vacío: solo se desactiva importar por tag.
+4. Al terminar, la contraseña está en el servicio, en **Environment → BETA_PASSWORD**. El usuario puede ser cualquiera.
+
+Cada push a la rama vuelve a publicar si pasan las pruebas. Para abrirla a todo el mundo, borra `BETA_PASSWORD`.
+
+El proxy de RoyaleAPI es de terceros y ve el token en cada consulta. Si prefieres evitarlo, usa un servidor con IP fija y `COC_API_BASE=https://api.clashofclans.com/v1`.
+
 ## Importar la aldea
 
 | Vía | Qué trae |

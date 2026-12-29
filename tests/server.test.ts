@@ -14,14 +14,15 @@ const api = http.createServer((q, r) => {
 })
 beforeAll(async () => {
   await new Promise<void>((ok) => api.listen(0, ok))
-  Object.assign(process.env, { COC_API_TOKEN: 'secreto', COC_API_BASE: `http://localhost:${(api.address() as AddressInfo).port}`, PORT: '0', TRUST_PROXY: '1' })
+  Object.assign(process.env, { COC_API_TOKEN: 'secreto', COC_API_BASE: `http://localhost:${(api.address() as AddressInfo).port}`, PORT: '0', IP_HEADER: 'x-test-ip', BETA_PASSWORD: 'clavé:1' })
   // @ts-expect-error módulo JS sin tipos
   server = (await import('../server/index.mjs')).server
   if (!server.listening) await new Promise((ok) => server.once('listening', ok))
   url = `http://localhost:${(server.address() as AddressInfo).port}`
 })
 afterAll(() => { server.close(); api.close() })
-const get = (tag: string, from: string) => fetch(`${url}/api/player/${tag}`, { headers: { 'x-forwarded-for': from } })
+const basic = (p: string) => `Basic ${Buffer.from(`clan:${p}`).toString('base64')}`
+const get = (tag: string, from: string, pass = 'clavé:1') => fetch(`${url}/api/player/${tag}`, { headers: { 'x-test-ip': from, 'x-forwarded-for': `${Math.random()}`, authorization: basic(pass) } })
 
 it('una respuesta corrupta de la API no tumba el servidor', async () => {
   expect((await get('PPP', 'a')).status).toBe(502)
@@ -49,4 +50,12 @@ it('importaciones y copias manipuladas quedan acotadas', () => {
   expect(f).toMatchObject({ th: game.meta.maxTh, levels: { mortar: [200, 0] }, active: [], settings: { builders: 5 } })
   expect(f.levels.cannon).toBeUndefined()
   const good = newVillage('ok', 10); expect(fix(good)).toEqual(good)
+})
+it('la beta pide contraseña, frena la fuerza bruta y deja libre el control de salud', async () => {
+  const r = await fetch(`${url}/`)
+  expect(r.status).toBe(401); expect(r.headers.get('www-authenticate')).toContain('Basic')
+  expect((await fetch(`${url}/healthz`)).status).toBe(200)
+  for (let i = 0; i < 10; i++) expect((await get('2PP', 'f', 'mala')).status).toBe(401)
+  expect((await get('2PP', 'f')).status).toBe(429)
+  expect((await get('2PP', 'g')).status).toBe(200)
 })

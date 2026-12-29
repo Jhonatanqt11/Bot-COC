@@ -1,0 +1,21 @@
+# Blueprint de Render: New → Blueprint → elegir este repositorio.
+services:
+  - type: web
+    name: maxea
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: claude/epic-lovelace-d01n55
+    # Si falla una prueba no se publica, y sigue en marcha la versión anterior.
+    buildCommand: npm ci --include=dev && npm test && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: BETA_PASSWORD
+        generateValue: true
+      - key: COC_API_TOKEN
+        sync: false
+      - key: COC_API_BASE
+        value: https://cocproxy.royaleapi.dev/v1
+      - key: IP_HEADER
+        value: cf-connecting-ip
